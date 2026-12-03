@@ -583,7 +583,6 @@ const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "
   "&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
   "&wind_speed_unit=ms&timezone=auto&forecast_days=5";
 const NBU = "https://bank.gov.ua/NBUStatService/v1/statdirectory/";
-const ECO_URL = "https://www.saveecobot.com/maps/kropyvnytskyi.json";
 const CURRENCIES = [["USD", "🇺🇸", "Долар США"], ["EUR", "🇪🇺", "Євро"], ["PLN", "🇵🇱", "Злотий"],
                     ["GBP", "🇬🇧", "Фунт стерлінгів"], ["CHF", "🇨🇭", "Швейцарський франк"], ["CZK", "🇨🇿", "Чеська крона"]];
 
@@ -614,7 +613,6 @@ async function loadRates() {
 const SOURCES = {
   weather: {every: 10 * 60e3, get: () => getJSON(WEATHER_URL), render: renderWeather},
   rates: {every: 30 * 60e3, get: loadRates, render: renderRates},
-  eco: {every: 10 * 60e3, get: async () => parseEco(await getJSON(ECO_URL)), render: renderEco},
 };
 for (const [name, src] of Object.entries(SOURCES)) {
   try { Object.assign(src, JSON.parse(localStorage.getItem("kk-" + name)) || {}); } catch (e) {}
@@ -736,49 +734,46 @@ const AIR = [[50, "#34A853", "Добре", "Можна спокійно гуля
   [1e9, "#6D1B1B", "Небезпечне", "Залишайся вдома із зачиненими вікнами."]];
 const RAD_LIMIT = 0.30;
 
-function find(node, key) {
-  if (!node || typeof node !== "object") return null;
-  if (!Array.isArray(node) && key in node) return node;
-  for (const child of Object.values(node)) { const f = find(child, key); if (f) return f; }
-  return null;
+function readEco() {
+  let raw = new URLSearchParams(location.search).get("eco") || window.KK_ECO;
+  try {
+    if (raw === "-") localStorage.removeItem("kk-eco");
+    else if (raw) localStorage.setItem("kk-eco", raw);
+    else raw = localStorage.getItem("kk-eco");
+    const e = JSON.parse(raw);
+    return e && (typeof e.aqi === "number" || typeof e.rad === "number") ? e : null;
+  } catch (err) { return null; }
 }
-function parseEco(json) {
-  // SaveEcoBot пише київський час, хоч і з літерою Z, тому порівнюємо з київським «зараз»
-  const kyiv = Date.parse(new Date().toLocaleString("sv-SE", {timeZone: "Europe/Kyiv"}).replace(" ", "T") + "Z");
-  const when = t => String(t || "").slice(0, 16).replace(" ", "T");
-  const old = (flag, t) => !!flag || !(kyiv - Date.parse(when(t) + "Z") <= 6 * 3600e3);
-  const out = {};
-  const air = find(json, "aqi");
-  if (air && air.aqi != null) Object.assign(out, {aqi: Math.round(+air.aqi), aqiTime: when(air.aqi_updated_at), aqiOld: old(air.aqi_is_old, air.aqi_updated_at)});
-  const holder = find(json, "gamma"), g = holder && holder.gamma;
-  if (g && g.value != null) Object.assign(out, {rad: +g.value >= 5 ? g.value / 1000 : +g.value, radTime: when(g.updated_at), radOld: old(g.is_old, g.updated_at)});
-  if (out.aqi === undefined && out.rad === undefined) throw new Error("немає даних");
-  return out;
-}
-const stamp = t => t ? `${t.slice(11, 16)}, ${t.slice(8, 10)}.${t.slice(5, 7)}` : "час невідомий";
+const ECO = readEco();
+const stamp = t => t ? `${String(t).slice(11, 16)}, ${String(t).slice(8, 10)}.${String(t).slice(5, 7)}` : "час невідомий";
 
-function renderEco(e, check) {
+function renderEco() {
+  // SaveEcoBot пише київський час; дані старші за 6 годин показуємо як застарілі
+  const nowKyiv = Date.parse(new Date().toLocaleString("sv-SE", {timeZone: "Europe/Kyiv"}).replace(" ", "T") + "Z");
+  const old = (flag, t) => !!flag || !(nowKyiv - Date.parse(t + "Z") <= 6 * 3600e3);
+  const e = ECO;
   let html = "";
-  if (e) {
-    if (e.aqi !== undefined) {
-      const [, color, name, advice] = AIR.find(l => e.aqi <= l[0]);
-      html += `<div class="card" style="border-left:6px solid ${e.aqiOld ? "#9aa0a6" : color}"><div class="label">Повітря · AQI PM2.5</div>
-        ${e.aqiOld ? `<p>Дані застарілі (${stamp(e.aqiTime)})</p>` : `<div style="font-size:44px;font-weight:800">${e.aqi}</div><b>${name}</b>
-        <div class="scale">${AIR.map(l => `<i style="background:${l[1]};opacity:${l[1] === color ? 1 : .3}"></i>`).join("")}</div>
-        <p class="muted">${advice}<br>Станом на ${stamp(e.aqiTime)}</p>`}</div>`;
-    }
-    if (e.rad !== undefined) html += `<div class="card"><div class="label">Радіаційний фон</div>
-      ${e.radOld ? `<p>Дані застарілі (${stamp(e.radTime)})</p>` : `<div class="val">${comma(e.rad, 3)} мкЗв/год</div>
-      <b>${e.rad > RAD_LIMIT ? "🔴 Підвищений фон" : "🟢 У звичних межах"}</b><p class="muted">Станом на ${stamp(e.radTime)}</p>`}</div>`;
+  if (e && typeof e.aqi === "number") {
+    const aqi = Math.round(e.aqi), stale = old(e.aqiOld, e.aqiTime);
+    const [, color, name, advice] = AIR.find(l => aqi <= l[0]);
+    html += `<div class="card" style="border-left:6px solid ${stale ? "#9aa0a6" : color}"><div class="label">Повітря · AQI PM2.5${window.KK_DEMO ? " · приклад" : ""}</div>
+      ${stale ? `<p>Дані застарілі (${esc(stamp(e.aqiTime))})</p>` : `<div style="font-size:44px;font-weight:800">${aqi}</div><b>${name}</b>
+      <div class="scale">${AIR.map(l => `<i style="background:${l[1]};opacity:${l[1] === color ? 1 : .3}"></i>`).join("")}</div>
+      <p class="muted">${advice}<br>Станом на ${esc(stamp(e.aqiTime))}</p>`}</div>`;
   }
-  if (!check) {
-    $("eco-box").innerHTML = html + status("eco") +
-      `<button class="bigbtn" onclick="openBot('eco')">Картка й сповіщення в боті</button>
-       <button class="bigbtn secondary" onclick="openSite('https://www.saveecobot.com/maps/kropyvnytskyi')">Мапа повітря</button>
-       <button class="bigbtn secondary" onclick="openSite('https://www.saveecobot.com/radiation/kirovohradska-oblast/kropyvnytskyi')">Мапа радіації</button>
-       <p class="muted">Джерело: <span class="linkish" onclick="openSite('https://www.saveecobot.com/')">SaveEcoBot</span>, зокрема станції
-       <span class="linkish" onclick="openSite('https://www.savednipro.org/')">SaveDnipro</span>. Дані не перевірені й не є офіційним попередженням.</p>`;
+  if (e && typeof e.rad === "number") {
+    html += `<div class="card"><div class="label">Радіаційний фон${window.KK_DEMO ? " · приклад" : ""}</div>
+      ${old(e.radOld, e.radTime) ? `<p>Дані застарілі (${esc(stamp(e.radTime))})</p>` : `<div class="val">${comma(e.rad, 3)} мкЗв/год</div>
+      <b>${e.rad > RAD_LIMIT ? "🔴 Підвищений фон" : "🟢 У звичних межах"}</b><p class="muted">Станом на ${esc(stamp(e.radTime))}</p>`}</div>`;
   }
+  if (!html) html = `<div class="card">Даних ще немає. Їх передає бот: закрий застосунок і за кілька хвилин відкрий кнопкою «Відкрити».</div>`;
+  else html += `<p class="muted">Дані передає бот. Щоб побачити свіжіші, відкрий застосунок заново.</p>`;
+  $("eco-box").innerHTML = html +
+    `<button class="bigbtn" onclick="openBot('eco')">Картка й сповіщення в боті</button>
+     <button class="bigbtn secondary" onclick="openSite('https://www.saveecobot.com/maps/kropyvnytskyi')">Мапа повітря</button>
+     <button class="bigbtn secondary" onclick="openSite('https://www.saveecobot.com/radiation/kirovohradska-oblast/kropyvnytskyi')">Мапа радіації</button>
+     <p class="muted">Джерело: <span class="linkish" onclick="openSite('https://www.saveecobot.com/')">SaveEcoBot</span>, зокрема станції
+     <span class="linkish" onclick="openSite('https://www.savednipro.org/')">SaveDnipro</span>. Дані не перевірені й не є офіційним попередженням.</p>`;
 }
 
 // ---------- Світло: графік підчерги передає бот в адресі кнопки «Відкрити» ----------
@@ -858,18 +853,31 @@ const WATER = readWater();
 const shortWhen = sec => kyivTime(new Date(sec * 1000)).slice(5, 16).replace(/(\d\d)-(\d\d) /, "$2.$1 ");
 
 function renderWater() {
-  if (!WATER) return;
+  if (!WATER) {
+    $("water-now").innerHTML = `<div class="card"><div class="label">Моя вулиця</div><div class="val">Ще не обрана</div>
+      <p class="muted">Натисни кнопку, напиши боту назву вулиці, а потім відкрий застосунок кнопкою «Відкрити».</p>
+      <button class="bigbtn" id="pick-street" style="margin:0">🔍 Обрати мою вулицю</button></div>`;
+    $("pick-street").onclick = () => openBot("street");
+    return;
+  }
   const stale = WATER.day !== kyivTime(new Date()).slice(0, 10);
   const posts = stale ? null : WATER.posts;
   let main = "Не перевірено", sub = stale ? "дані застарілі" : "канал недоступний";
-  if (posts && posts.length) { main = "Є оголошення"; sub = `${posts[0][0]} · ${shortWhen(posts[0][1])}`; }
+  const mark = posts && posts.length ? posts[0][4] || "" : "";       // перше оголошення — найближче до тебе
+  const HEAD = {y: "Твій будинок", m: "Схожий номер", s: "Вулиця згадана", o: "Інші будинки"};
+  const MARK = {y: "🏠 Твій будинок є в оголошенні", m: "❔ Є схожий номер будинку, перевір",
+                s: "🛣 Вулиця без номерів: може стосуватися й тебе", o: "▫️ Названо інші будинки, твого номера не знайдено"};
+  if (posts && posts.length) {
+    main = HEAD[mark] || "Є оголошення";
+    sub = mark === "o" ? "твого номера не знайдено" : `${posts[0][0]} · ${shortWhen(posts[0][1])}`;
+  }
   else if (posts) { main = "Не згадується"; sub = "в оголошеннях за 7 днів"; }
   const demo = window.KK_DEMO ? "ПРИКЛАД · " : "";
   $("w-title").textContent = "Вода · " + WATER.street;
   $("w-main").textContent = main;
   $("w-sub").textContent = demo + sub;
-  $("water-card").classList.toggle("off", !!(posts && posts.length));
-  const list = (posts || []).map(p => `<p><b>${esc(p[0])}</b> <span class="muted">${shortWhen(p[1])}</span><br>${esc(p[2])}
+  $("water-card").classList.toggle("off", !!(posts && posts.length && mark !== "o"));
+  const list = (posts || []).map(p => `<p>${MARK[p[4]] ? `<b>${MARK[p[4]]}</b><br>` : ""}<b>${esc(p[0])}</b> <span class="muted">${shortWhen(p[1])}</span><br>${esc(p[2])}
     ${String(p[3]).startsWith("https://t.me/") ? `<br><span class="linkish" data-post="${esc(p[3])}">Відкрити допис →</span>` : ""}</p>`).join("");
   const note = posts ? (posts.length ? "Дивись дату й тип: оголошення може бути вже неактуальним."
       : "Це не гарантує, що вода є. Перевір канал або подзвони водоканалу.")
@@ -880,13 +888,13 @@ function renderWater() {
   $("water-now").querySelectorAll("[data-post]").forEach(el => el.onclick = () => openSite(el.dataset.post));
 }
 
-// Що оновлювати: погоду й курс — завжди (вони на головній), екологію — лише коли відкрита
+// Що оновлювати: погоду й курс запитуємо самі; світло, воду й екологію передає бот
 function refresh() {
   if (document.hidden) return;
   renderLight();
   renderWater();
   load("weather"); load("rates");
-  if ($("eco").classList.contains("active")) load("eco");
+  renderEco();
 }
 renderHome();
 Object.keys(SOURCES).forEach(draw);
