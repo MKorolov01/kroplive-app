@@ -85,6 +85,20 @@
   .past { text-decoration: line-through; color: var(--hint); }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
   .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shop-hero { display: flex; align-items: center; gap: 14px; border-radius: 18px; padding: 18px; margin-bottom: 12px;
+               background: linear-gradient(135deg, #1f7a4d, #1d5fa8); color: #fff; }
+  .shop-hero span { font-size: 38px; }
+  .shop-hero b { display: block; font-size: 20px; }
+  .shop-hero small { font-size: 13px; opacity: .85; }
+  .shop { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 8px; padding: 12px; border: 1px solid var(--line);
+          border-radius: 16px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .shop i { flex: 0 0 46px; height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center;
+            font-style: normal; font-weight: 800; font-size: 15px; color: #fff; }
+  .shop span { flex: 1; min-width: 0; }
+  .shop b { display: block; font-size: 16px; }
+  .shop small { display: block; font-size: 12px; color: var(--hint); }
+  .shop em { font-style: normal; font-size: 22px; color: var(--hint); }
+  .shop:active { opacity: .6; }
   .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent;
           font: inherit; font-size: 12px; font-weight: 600; line-height: 1.25; text-align: center; color: var(--text); cursor: pointer; }
   .tile i { width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
@@ -229,6 +243,24 @@
     <div class="card muted">Перед поїздкою перевір час у перевізника чи в касі.</div>
   </section>
 
+  <section id="discounts">
+    <div class="shop-hero"><span>🛒</span><div><b>Знижки в магазинах</b><small>Шість мереж в одному місці</small></div></div>
+    <button class="shop" data-url="https://www.atbmarket.com/promo/all"><i style="background:#1d5fa8">АТБ</i>
+      <span><b>АТБ</b><small>Усі акції мережі</small></span><em>›</em></button>
+    <button class="shop" data-url="https://silpo.ua/offers"><i style="background:#e0701b">С</i>
+      <span><b>Сільпо</b><small>Пропозиції та акції</small></span><em>›</em></button>
+    <button class="shop" data-url="https://fayno.market/discounts"><i style="background:#2e8b57">Ф</i>
+      <span><b>Файно маркет</b><small>Акційні пропозиції</small></span><em>›</em></button>
+    <button class="shop" data-url="https://velmart.ua/aktsijni-propozytsiyi/"><i style="background:#b03a48">В</i>
+      <span><b>Велмарт</b><small>Акційні пропозиції</small></span><em>›</em></button>
+    <button class="shop" data-url="https://marketopt.info/category/akcii/"><i style="background:#6b4fbb">М</i>
+      <span><b>Маркетопт</b><small>Інформаційна сторінка marketopt.info</small></span><em>›</em></button>
+    <button class="shop" data-url="https://www.yatran.com/novini/"><i style="background:#8a5a2b">Я</i>
+      <span><b>Ятрань</b><small>Новини (розділу акцій не знайдено)</small></span><em>›</em></button>
+    <div class="card muted">Відкриваються сайти самих сторінок. Асортимент і ціни в Кропивницькому можуть відрізнятися,
+      тому перевіряй у магазині.</div>
+  </section>
+
   <section id="about">
     <h2>Про бота</h2>
     <div class="card"><p>«Кропивницький у кишені» — неофіційний міський бот і застосунок, який зробив мешканець Кропивницького.
@@ -237,6 +269,7 @@
       <p>🏠 Мій дім: світло, вода, комуналка, аварійні служби</p>
       <p>🌤 Погода, 💵 курс валют, 🌿 екологія</p>
       <p>🚉 Транспорт: автостанції та поїзди</p>
+      <p>🛒 Знижки: акції шести мереж</p>
       <p>🏙 Вулиці та 📒 довідник номерів</p>
       <p class="muted">У боті також є ранкове зведення, нагадування про світло й комуналку та сповіщення про воду.</p></div>
     <div class="card"><p><b>Звідки дані</b></p>
@@ -246,6 +279,7 @@
       <p>📒 Довідник — сайти самих служб, міської ради та уряду</p>
       <p>🌿 Екологія — <span class="linkish" data-url="https://www.saveecobot.com/">SaveEcoBot</span>, станції SaveDnipro та інші</p>
       <p>🚉 Транспорт — посилання на табло bus.com.ua та сторінки Укрзалізниці</p>
+      <p>🛒 Знижки — посилання на сторінки мереж (Маркетопт: marketopt.info)</p>
       <p>🌤 Погода — <span class="linkish" data-url="https://open-meteo.com/">Open-Meteo</span></p>
       <p>💱 Курс — <span class="linkish" data-url="https://bank.gov.ua/">Національний банк України</span></p></div>
     <div class="card muted">Бот неофіційний. Якщо щось не збігається, правильна відповідь у першоджерелі.
@@ -541,8 +575,7 @@ function renderHome() {
   const groups = [
     ["Щодня", "оновлюється само", "green", [["Мій дім", "home", "myhome"], ["Погода", "cloud", "weather"],
       ["Екологія", "leaf", "eco"]], "three"],
-    ["Місто", "", "blue", [["Вулиці", "pin", "streets"], ["Курс валют", "coin", "rates"], ["Транспорт", "bus", "transport"]], "three"],
-    ["Скоро", "у планах", "grey", [["Знижки", "tag", ""]]],
+    ["Місто", "", "blue", [["Вулиці", "pin", "streets"], ["Курс валют", "coin", "rates"], ["Транспорт", "bus", "transport"], ["Знижки", "tag", "discounts"]]],
     ["Номери", "офіційні джерела", "amber", dir, "three"],
   ];
   $("sections").innerHTML = groups.filter(g => g[3].length).map(([title, hint, color, items, columns = ""]) => `
