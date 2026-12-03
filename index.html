@@ -217,16 +217,35 @@
     <button class="bigbtn secondary" data-go="category:power" style="margin-top:8px">⚡ Енергетики</button>
   </section>
 
+  <section id="transport">
+    <h2>Транспорт</h2>
+    <div class="card"><p><b>🚌 Автобуси</b></p><p class="muted">Табло автостанцій на сторонньому сайті bus.com.ua.</p></div>
+    <button class="bigbtn secondary" data-url="http://bus.com.ua/cgi-bin/tablo.pl?as=350100">Автовокзал АС-1</button>
+    <button class="bigbtn secondary" data-url="http://bus.com.ua/cgi-bin/tablo.pl?as=350200&amp;d=-1">Автостанція АС-2</button>
+    <div class="card" style="margin-top:8px"><p><b>🚆 Поїзди</b></p><p class="muted">Офіційні сторінки Укрзалізниці.</p></div>
+    <button class="bigbtn secondary" data-url="https://www.uz.gov.ua/passengers/timetable/?station=23410&amp;by_station=1">Розклад: станція Кропивницький</button>
+    <button class="bigbtn secondary" data-url="https://uz-vezemo.uz.gov.ua/delayform/">Затримки (вся Україна)</button>
+    <button class="bigbtn" data-go="category:transport">📞 Номери транспорту</button>
+    <div class="card muted">Перед поїздкою перевір час у перевізника чи в касі.</div>
+  </section>
+
   <section id="about">
     <h2>Про бота</h2>
     <div class="card"><p>«Кропивницький у кишені» — неофіційний міський бот і застосунок, який зробив мешканець Кропивницького.
       Мета — зібрати корисну інформацію про місто в одному зручному місці.</p></div>
+    <div class="card"><p><b>Що тут є</b></p>
+      <p>🏠 Мій дім: світло, вода, комуналка, аварійні служби</p>
+      <p>🌤 Погода, 💵 курс валют, 🌿 екологія</p>
+      <p>🚉 Транспорт: автостанції та поїзди</p>
+      <p>🏙 Вулиці та 📒 довідник номерів</p>
+      <p class="muted">У боті також є ранкове зведення, нагадування про світло й комуналку та сповіщення про воду.</p></div>
     <div class="card"><p><b>Звідки дані</b></p>
       <p>⚡ Світло — офіційний канал і сайт Кіровоградобленерго</p>
       <p>💧 Вода — телеграм-канал ОКВП «Дніпро-Кіровоград»</p>
       <p>🏙 Вулиці — рішення та довідник вулиць міської ради</p>
       <p>📒 Довідник — сайти самих служб, міської ради та уряду</p>
       <p>🌿 Екологія — <span class="linkish" data-url="https://www.saveecobot.com/">SaveEcoBot</span>, станції SaveDnipro та інші</p>
+      <p>🚉 Транспорт — посилання на табло bus.com.ua та сторінки Укрзалізниці</p>
       <p>🌤 Погода — <span class="linkish" data-url="https://open-meteo.com/">Open-Meteo</span></p>
       <p>💱 Курс — <span class="linkish" data-url="https://bank.gov.ua/">Національний банк України</span></p></div>
     <div class="card muted">Бот неофіційний. Якщо щось не збігається, правильна відповідь у першоджерелі.
@@ -493,7 +512,6 @@ if (tg && tg.onEvent) tg.onEvent("themeChanged", applyTheme);
 // ---------- Головна: плитки розділів і навігація ----------
 
 const ICONS = {
-  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
   bell: "M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0",
   home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
   bolt: "M13 2L4 14h7l-1 8 9-12h-7l1-8z",
@@ -522,9 +540,9 @@ function renderHome() {
   });
   const groups = [
     ["Щодня", "оновлюється само", "green", [["Мій дім", "home", "myhome"], ["Погода", "cloud", "weather"],
-      ["Екологія", "leaf", "eco"], ["Зведення", "sun", "bot:morning"]]],
-    ["Місто", "", "blue", [["Вулиці", "pin", "streets"], ["Курс валют", "coin", "rates"]]],
-    ["Скоро", "у планах", "grey", [["Знижки", "tag", ""], ["Міський транспорт", "bus", ""]]],
+      ["Екологія", "leaf", "eco"]], "three"],
+    ["Місто", "", "blue", [["Вулиці", "pin", "streets"], ["Курс валют", "coin", "rates"], ["Транспорт", "bus", "transport"]], "three"],
+    ["Скоро", "у планах", "grey", [["Знижки", "tag", ""]]],
     ["Номери", "офіційні джерела", "amber", dir, "three"],
   ];
   $("sections").innerHTML = groups.filter(g => g[3].length).map(([title, hint, color, items, columns = ""]) => `
