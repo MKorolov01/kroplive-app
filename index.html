@@ -84,6 +84,7 @@
   .stat.main.off { background: #9f2f28; border-color: #9f2f28; }
   .past { text-decoration: line-through; color: var(--hint); }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
+  .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent;
           font: inherit; font-size: 12px; font-weight: 600; line-height: 1.25; text-align: center; color: var(--text); cursor: pointer; }
   .tile i { width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
@@ -205,6 +206,17 @@
     </div>
   </section>
 
+  <section id="myhome">
+    <h2>Мій дім</h2>
+    <div class="tiles"><button class="bigbtn secondary" data-go="utility:light">💡 Світло</button>
+      <button class="bigbtn secondary" data-go="utility:water">💧 Вода</button></div>
+    <div class="card"><p><b>🧾 Комуналка</b></p>
+      <p class="muted">Раз на місяць бот нагадає передати показники й оплатити рахунки. День обираєш сам.</p></div>
+    <button class="bigbtn" data-go="bot:bills">Налаштувати нагадування в боті</button>
+    <button class="bigbtn secondary" data-go="category:utilities" style="margin-top:8px">🔧 Аварійні служби</button>
+    <button class="bigbtn secondary" data-go="category:power" style="margin-top:8px">⚡ Енергетики</button>
+  </section>
+
   <section id="about">
     <h2>Про бота</h2>
     <div class="card"><p>«Кропивницький у кишені» — неофіційний міський бот і застосунок, який зробив мешканець Кропивницького.
@@ -219,7 +231,8 @@
       <p>💱 Курс — <span class="linkish" data-url="https://bank.gov.ua/">Національний банк України</span></p></div>
     <div class="card muted">Бот неофіційний. Якщо щось не збігається, правильна відповідь у першоджерелі.
       Дані в застосунку від <span id="version"></span>.</div>
-    <button class="bigbtn" id="open-bot">Відкрити бота</button>
+    <button class="bigbtn" id="share-bot">📤 Поділитися ботом</button>
+    <button class="bigbtn secondary" id="open-bot">Відкрити бота</button>
   </section>
 </main>
 
@@ -450,6 +463,11 @@ $("open-power").onclick = () => openBot("svitlo");
 $("open-water").onclick = () => openBot("water");
 $("open-address").onclick = () => openSite(ADDRESS_URL);
 $("open-bot").onclick = () => openBot("app");
+$("share-bot").onclick = () => {
+  const url = "https://t.me/share/url?url=" + encodeURIComponent("https://t.me/" + BOT_USERNAME) + "&text=" +
+    encodeURIComponent("Кропивницький у кишені: графік світла, вода на твоїй вулиці, погода, вулиці й корисні номери міста.");
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
+};
 renderDirectory();
 $("water-phones").innerHTML = [["+380522368368"], ["0800302031"], ["+380504888691"], ["+380504888692"]].map(([n]) =>
   `<a class="phone-btn" href="tel:${n}"><span>📞</span><span class="phone-num">${n}</span><span class="phone-call">Дзвонити</span></a>`).join("");
@@ -475,6 +493,8 @@ if (tg && tg.onEvent) tg.onEvent("themeChanged", applyTheme);
 // ---------- Головна: плитки розділів і навігація ----------
 
 const ICONS = {
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  bell: "M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0",
   home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
   bolt: "M13 2L4 14h7l-1 8 9-12h-7l1-8z",
   drop: "M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z",
@@ -501,15 +521,15 @@ function renderHome() {
     return [label, icon, "category:" + c.key];
   });
   const groups = [
-    ["Щодня", "оновлюється само", "green", [["Світло", "bolt", "utility:light"], ["Вода", "drop", "utility:water"],
-      ["Погода", "cloud", "weather"], ["Курс валют", "coin", "rates"], ["Екологія", "leaf", "eco"]]],
-    ["Місто", "", "blue", [["Вулиці", "pin", "streets"], ["Про бота", "info", "about"]]],
-    ["Довідник", "офіційні джерела", "amber", dir],
+    ["Щодня", "оновлюється само", "green", [["Мій дім", "home", "myhome"], ["Погода", "cloud", "weather"],
+      ["Екологія", "leaf", "eco"], ["Зведення", "sun", "bot:morning"]]],
+    ["Місто", "", "blue", [["Вулиці", "pin", "streets"], ["Курс валют", "coin", "rates"]]],
     ["Скоро", "у планах", "grey", [["Знижки", "tag", ""], ["Міський транспорт", "bus", ""]]],
+    ["Номери", "офіційні джерела", "amber", dir, "three"],
   ];
-  $("sections").innerHTML = groups.filter(g => g[3].length).map(([title, hint, color, items]) => `
+  $("sections").innerHTML = groups.filter(g => g[3].length).map(([title, hint, color, items, columns = ""]) => `
     <div class="head"><h2>${title}</h2><span class="muted">${hint}</span></div>
-    <div class="grid">${items.map(([label, icon, go]) =>
+    <div class="grid ${columns}">${items.map(([label, icon, go]) =>
       `<button class="tile ${color}" ${go ? `data-go="${go}"` : "disabled"}><i>${svg(icon)}</i>${esc(label)}</button>`).join("")}</div>`).join("");
 }
 
@@ -538,6 +558,7 @@ function go(target) {
     if (el) el.scrollIntoView();
     return;
   }
+  if (tab === "bot") return openBot(arg);
   if (tab === "utility") showSub(arg || "light");
   show(tab);
 }
@@ -727,7 +748,7 @@ $("code").addEventListener("change", convert);
 
 // Екологія: та сама логіка, що в ecology.py
 const AIR = [[50, "#34A853", "Добре", "Можна спокійно гуляти й провітрювати."],
-  [100, "#F2B705", "Помірне", "Чутливим людям варто менше напружуватися надворі."],
+  [100, "#F2B705", "Помірне", "Гуляти можна. Якщо маєш астму, уникай важких навантажень надворі."],
   [150, "#F57C00", "Шкідливе для чутливих", "Дітям, літнім і людям з астмою краще бути надворі менше."],
   [200, "#D93025", "Шкідливе", "Скороти прогулянки й зачини вікна."],
   [300, "#8E24AA", "Дуже шкідливе", "Без потреби не виходь надвір, зачини вікна."],
@@ -881,7 +902,7 @@ function renderWater() {
     ${String(p[3]).startsWith("https://t.me/") ? `<br><span class="linkish" data-post="${esc(p[3])}">Відкрити допис →</span>` : ""}</p>`).join("");
   const note = posts ? (posts.length ? "Дивись дату й тип: оголошення може бути вже неактуальним."
       : "Це не гарантує, що вода є. Перевір канал або подзвони водоканалу.")
-    : "Відкрий «Світло й вода» в боті, а потім знову застосунок.";
+    : "Відкрий «Мій дім» у боті, а потім знову застосунок.";
   $("water-now").innerHTML = `<div class="card"><div class="label">${esc(demo + WATER.street)}</div>
     <div class="val">${main}</div><div class="muted">${posts && posts.length ? "знайдено в каналі водоканалу" : esc(sub)}</div>
     ${list}<p class="muted">${note}</p></div>`;
